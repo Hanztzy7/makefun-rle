@@ -12,31 +12,33 @@ def encode(d):
         s = d[:2048] + d[L // 2 - 1024:L // 2 + 1024] + d[-2048:]
         runs = len(pat.findall(s))
         if runs and len(s) / runs >= 6:
+            parts = []
+            add = parts.append
             for m in pat.finditer(d):
                 g = m.group()
-                out.append(g[0])
-                out += str(len(g)).encode()
-            return out
+                n = len(g)
+                if n < 10:
+                    add(PAIR[(g[0] - 97) * 10 + n])
+                else:
+                    add(g[:1])
+                    add(str(n).encode())
+            return bytearray(b''.join(parts))
+    pair = PAIR
     prev = -1
     n = 0
-    for c in d:
+    # Sentinel 0 (never in lowercase input) flushes the final run in-loop.
+    for c in d + b'\0':
         if c == prev:
             n += 1
         else:
             if n:
                 if n < 10:
-                    out += PAIR[(prev - 97) * 10 + n]
+                    out += pair[(prev - 97) * 10 + n]
                 else:
                     out.append(prev)
                     out += str(n).encode()
             prev = c
             n = 1
-    if n:
-        if n < 10:
-            out += PAIR[(prev - 97) * 10 + n]
-        else:
-            out.append(prev)
-            out += str(n).encode()
     return out
 
 
